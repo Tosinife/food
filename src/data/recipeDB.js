@@ -11,7 +11,7 @@ import jollofStatic from "../images/jollof.webp";
 import pyam from "../images/p yam.webp"
 import pbeans from "../images/pbeans.webp"
 import plantain from "../images/plantain.webp"
-import Porridge from "../images/Porriage.webp"
+// import Porridge from "../images/Porriage.webp"
 import vg from "../images/vegetable soup.webp"
 import tuwo from "../images/tuwo.webp"
 
@@ -24,10 +24,10 @@ export const recipes = [
     title: "Plantain",
     img: plantain,
   },
-  {
-    title: "porridge",
-    img: Porridge,
-  },
+  // {
+  //   title: "porridge",
+  //   img: Porridge,
+  // },
   {
     title: "Egusi Soup",
     img: egusiImg,
