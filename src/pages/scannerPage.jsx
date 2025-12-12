@@ -1,29 +1,30 @@
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import IngredientScanner from "../components/ingredientScanner.jsx";
-import RecipeCard from "../components/recipeCard.jsx";
-import { generateRecipeFromAI } from "../utils/generateRecipe.js";
 
-export default function ScannerPage({ onBack }) {
+export default function ScannerPage({ onBack, onShowResults }) {
   const [detectedIngredients, setDetectedIngredients] = useState([]);
-  const [suggestedRecipes, setSuggestedRecipes] = useState([]);
   const [loadingRecipes, setLoadingRecipes] = useState(false);
 
-  const handleIngredientsDetected = async (ingredients) => {
-    setDetectedIngredients(ingredients);
-    
-    if (ingredients.length === 0) return;
+  const handleIngredientsDetected = (ingredients) => {
+    setDetectedIngredients(prev => {
+      const merged = [...prev];
+      ingredients.forEach(i => {
+        if (!merged.includes(i)) merged.push(i);
+      });
+      return merged;
+    });
+  };
 
-    setLoadingRecipes(true);
-    
-    // Generate recipe from ALL detected ingredients
-    const recipe = await generateRecipeFromAI(ingredients);
-    
-    if (recipe) {
-      setSuggestedRecipes([recipe]);
-    }
-    
-    setLoadingRecipes(false);
+  const handleSearchRecipes = () => {
+    if (detectedIngredients.length === 0) return;
+    onShowResults(null, detectedIngredients);   // SAME as manual ingredient selection
+  };
+
+  const removeIngredient = (ing) => {
+    setDetectedIngredients(prev =>
+      prev.filter(item => item !== ing)
+    );
   };
 
   return (
@@ -38,25 +39,43 @@ export default function ScannerPage({ onBack }) {
         <h1 className="text-xl font-semibold">Scan Ingredients</h1>
       </div>
 
+      {/* Scanner */}
       <IngredientScanner onIngredientsDetected={handleIngredientsDetected} />
 
-      {loadingRecipes && (
-        <div className="mt-8 text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-400 mx-auto"></div>
-          <p className="mt-4 text-emerald-400">Generating recipe for you...</p>
+      {/* Selected Ingredients */}
+      {detectedIngredients.length > 0 && (
+        <div className="bg-[#1a1a1a] p-4 rounded-lg mt-6">
+          <p className="text-gray-400 mb-2">Detected Ingredients:</p>
+          <div className="flex flex-wrap gap-2">
+            {detectedIngredients.map((ing) => (
+              <span
+                key={ing}
+                className="bg-emerald-600 px-3 py-1 rounded-full text-sm flex items-center gap-2"
+              >
+                {ing}
+                <button
+                  onClick={() => removeIngredient(ing)}
+                  className="text-white hover:text-red-300"
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+
+          {/* Search Button */}
+          <button
+            onClick={handleSearchRecipes}
+            className="mt-4 w-full bg-emerald-600 hover:bg-emerald-500 py-3 rounded-lg font-semibold"
+          >
+            🔍 Find Meals Using All These Ingredients
+          </button>
         </div>
       )}
 
-      {suggestedRecipes.length > 0 && !loadingRecipes && (
-        <div className="mt-8">
-          <h2 className="text-2xl font-bold mb-4 text-emerald-400">
-            🍲 Recipe Suggestion:
-          </h2>
-          <div className="grid grid-cols-1 gap-5">
-            {suggestedRecipes.map((recipe, idx) => (
-              <RecipeCard key={idx} recipe={recipe} />
-            ))}
-          </div>
+      {loadingRecipes && (
+        <div className="mt-8 text-center text-emerald-400">
+          Searching for meals...
         </div>
       )}
     </div>

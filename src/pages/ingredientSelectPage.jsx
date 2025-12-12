@@ -1,16 +1,16 @@
 import { useState } from "react";
 import { NigerianIngredients } from "../data/ingredientList.js";
 import { SuggestedRecipes, recipeDB } from "../data/recipeDB.js";
-import RecipeCard from "../components/recipeCard.jsx";
-import { ArrowLeft } from "lucide-react";
-import { generateRecipeFromAI } from "../utils/generateRecipe.js";
+import { ArrowLeft, ChefHat } from "lucide-react";
+import { fetchHybridRecipes } from "../utils/fetchRecipes";
 
-export default function IngredientSelectPage({ onBack }) {
+
+export default function IngredientSelectPage({ onBack, onShowResults }) {
   const [search, setSearch] = useState("");
   const [selectedIngredients, setSelectedIngredients] = useState([]);
-  const [suggestedRecipes, setSuggestedRecipes] = useState([]);
   const [loadingRecipes, setLoadingRecipes] = useState(false);
   const [customIngredients, setCustomIngredients] = useState([]);
+  const [results, setResults] = useState([]);
 
   const allIngredients = [...NigerianIngredients, ...customIngredients];
 
@@ -20,16 +20,11 @@ export default function IngredientSelectPage({ onBack }) {
         item.name.toLowerCase().includes(search.toLowerCase())
       );
 
-  // Add custom ingredient if searching for something not in list
-  const showAddCustom = search.trim().length > 0 && 
+  const showAddCustom = search.trim().length > 0 &&
                         !allIngredients.some(i => i.name.toLowerCase() === search.toLowerCase());
 
   const handleAddCustomIngredient = () => {
-    const newIngredient = {
-      name: search,
-      image: null,
-      isCustom: true
-    };
+    const newIngredient = { name: search, image: null, isCustom: true };
     setCustomIngredients(prev => [...prev, newIngredient]);
     handleSelect(search);
     setSearch("");
@@ -39,25 +34,19 @@ export default function IngredientSelectPage({ onBack }) {
     const newSelected = selectedIngredients.includes(ingredientName)
       ? selectedIngredients.filter(i => i !== ingredientName)
       : [...selectedIngredients, ingredientName];
-
     setSelectedIngredients(newSelected);
   };
 
-  const handleGenerateRecipe = async () => {
-    if (selectedIngredients.length === 0) return;
-
-    setLoadingRecipes(true);
-    setSuggestedRecipes([]);
-
-    // First try to find matches in database
+  // -------------------------------
+  // Filter Local Recipes
+  // -------------------------------
+  const filterLocalRecipes = (selectedIngs) => {
+    const selectedLower = selectedIngs.map(i => i.toLowerCase());
     const recipeScores = {};
-    
-    selectedIngredients.forEach(ing => {
-      const normalizedIng = ing.toLowerCase();
-      
+
+    selectedLower.forEach(ing => {
       Object.keys(recipeDB).forEach(dbIng => {
-        if (normalizedIng.includes(dbIng.toLowerCase()) || 
-            dbIng.toLowerCase().includes(normalizedIng)) {
+        if (ing.includes(dbIng.toLowerCase()) || dbIng.toLowerCase().includes(ing)) {
           recipeDB[dbIng].forEach(recipeName => {
             recipeScores[recipeName] = (recipeScores[recipeName] || 0) + 1;
           });
@@ -69,92 +58,134 @@ export default function IngredientSelectPage({ onBack }) {
       .sort((a, b) => b[1] - a[1])
       .map(([name]) => name);
 
-    let matches = SuggestedRecipes.filter(recipe => 
-      sortedRecipes.includes(recipe.title)
-    );
+    return SuggestedRecipes.filter(recipe => sortedRecipes.includes(recipe.title));
+  };
 
-    // If no matches or user wants AI recipe, generate from AI
-    if (matches.length === 0) {
-      const aiRecipe = await generateRecipeFromAI(selectedIngredients);
-      if (aiRecipe) {
-        matches = [aiRecipe];
+  // -------------------------------
+  // 🔥 Handle Recipe Generation (Hybrid)
+  // -------------------------------
+  const handleGenerateRecipe = async () => {
+    if (selectedIngredients.length === 0) return;
+    setLoadingRecipes(true);
+
+    try {
+      // Fetch hybrid recipes (Spoonacular + AI)
+      const hybridRecipes = await fetchHybridRecipes(selectedIngredients, 5);
+
+      // Combine with local DB matches
+      const localMatches = filterLocalRecipes(selectedIngredients);
+      let all = [...hybridRecipes, ...localMatches];
+
+      // Deduplicate by title
+      all = all.filter(
+        (v, i, a) =>
+          a.findIndex(t => t.title.toLowerCase() === v.title.toLowerCase()) === i
+      );
+
+      if (all.length === 0) {
+        alert("No recipes found.");
+        return;
       }
-    }
 
-    setSuggestedRecipes(matches);
-    setLoadingRecipes(false);
+      setResults(all);
+      onShowResults(all, selectedIngredients);
+    } catch (err) {
+      console.error(err);
+      alert("Failed to fetch recipes.");
+    } finally {
+      setLoadingRecipes(false);
+    }
   };
 
   return (
     <div className="min-h-screen bg-[#0d0d0d] text-white px-5 py-6">
-      <div className="flex items-center gap-4 mb-6">
-        <button
-          onClick={onBack}
-          className="p-2 bg-[#1a1a1a] rounded-full hover:bg-[#222] transition"
-        >
-          <ArrowLeft className="text-emerald-400" />
-        </button>
-        <h1 className="text-xl font-semibold">Select Ingredients</h1>
+      {/* Header */}
+      <div className="mb-8">
+        <div className="flex items-center gap-4 mb-4">
+          <button
+            onClick={onBack}
+            className="p-2 bg-[#1a1a1a] rounded-full hover:bg-[#222] transition"
+          >
+            <ArrowLeft className="text-emerald-400" />
+          </button>
+        </div>
+
+        <div className="bg-white rounded-lg shadow-md p-6">
+          <div className="flex items-center gap-3 mb-2">
+            <ChefHat className="w-10 h-10 text-emerald-600" />
+            <h1 className="text-3xl font-bold text-gray-900">Nigerian Meal Finder</h1>
+          </div>
+          <p className="text-gray-600 flex items-center gap-2">
+            <span className="text-yellow-500">✨</span>
+            Hybrid AI + Spoonacular + Local Recipes
+          </p>
+        </div>
       </div>
 
+      {/* Selected Ingredients */}
       {selectedIngredients.length > 0 && (
-        <div className="mb-4">
+        <div className="mb-6 bg-[#1a1a1a] rounded-lg p-4">
+          <p className="text-sm text-gray-400 mb-2">Selected Ingredients:</p>
           <div className="flex flex-wrap gap-2 mb-3">
             {selectedIngredients.map(ing => (
-              <span 
+              <span
                 key={ing}
                 className="bg-emerald-600 px-3 py-1 rounded-full text-sm flex items-center gap-2"
               >
                 {ing}
-                <button 
+                <button
                   onClick={() => handleSelect(ing)}
-                  className="text-white hover:text-red-300"
+                  className="text-white hover:text-red-300 font-bold"
                 >
                   ×
                 </button>
               </span>
             ))}
           </div>
+
           <button
             onClick={handleGenerateRecipe}
             disabled={loadingRecipes}
-            className="w-full bg-emerald-600 hover:bg-emerald-500 py-3 rounded-lg 
-                       font-semibold transition disabled:opacity-50"
+            className="w-full bg-emerald-600 hover:bg-emerald-500 py-3 rounded-lg font-semibold transition disabled:opacity-50 flex items-center justify-center gap-2"
           >
-            {loadingRecipes ? "Generating Recipe..." : "🍳 Generate Recipe"}
+            {loadingRecipes ? (
+              <>
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                Searching recipes...
+              </>
+            ) : (
+              <>🔍 Find Recipes</>
+            )}
           </button>
         </div>
       )}
 
+      {/* Ingredient Search */}
       <input
         type="text"
-        placeholder="Search or add ingredients..."
+        placeholder="Enter an ingredient..."
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        className="w-full p-3 rounded-lg bg-[#1a1a1a] text-white border border-[#333] 
-                   focus:border-emerald-500 outline-none mb-5"
+        onChange={e => setSearch(e.target.value)}
+        className="w-full p-3 rounded-lg bg-[#1a1a1a] text-white border border-[#333] focus:border-emerald-500 outline-none mb-5"
       />
 
       {showAddCustom && (
         <button
           onClick={handleAddCustomIngredient}
-          className="w-full mb-4 bg-blue-600 hover:bg-blue-500 py-3 rounded-lg 
-                     font-semibold transition"
+          className="w-full mb-4 bg-blue-600 hover:bg-blue-500 py-3 rounded-lg font-semibold transition"
         >
           + Add "{search}" as custom ingredient
         </button>
       )}
 
+      {/* Ingredient Grid */}
       <div className="grid grid-cols-2 gap-4 mb-8">
-        {filtered.map((item) => (
+        {filtered.map(item => (
           <button
             key={item.name}
             onClick={() => handleSelect(item.name)}
-            className={`bg-[#141414] rounded-xl p-3 shadow-md hover:border-emerald-500
-                       border-2 transition relative overflow-hidden
-                       ${selectedIngredients.includes(item.name) 
-                         ? 'border-emerald-500 bg-emerald-900/20' 
-                         : 'border-[#222]'}`}
+            className={`bg-[#141414] rounded-xl p-3 shadow-md hover:border-emerald-500 border-2 transition relative overflow-hidden
+                      ${selectedIngredients.includes(item.name) ? 'border-emerald-500 bg-emerald-900/20' : 'border-[#222]'}`}
           >
             {item.image ? (
               <img
@@ -176,30 +207,6 @@ export default function IngredientSelectPage({ onBack }) {
           </button>
         ))}
       </div>
-
-      {loadingRecipes && (
-        <div className="text-center py-8">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-400 mx-auto"></div>
-          <p className="mt-4 text-emerald-400">Creating your recipe...</p>
-        </div>
-      )}
-
-      {suggestedRecipes.length > 0 && !loadingRecipes && (
-        <div className="mt-8">
-          <h2 className="text-2xl font-bold mb-4 text-emerald-400">
-            🍲 Recipe for Your Ingredients:
-          </h2>
-          <div className="grid grid-cols-1 gap-5">
-            {suggestedRecipes.map((recipe, idx) => (
-              <RecipeCard key={idx} recipe={recipe} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {filtered.length === 0 && !showAddCustom && (
-        <p className="text-center mt-10 text-gray-400">No ingredient found.</p>
-      )}
     </div>
   );
 }

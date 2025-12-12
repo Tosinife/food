@@ -1,5 +1,5 @@
 import { recipeDB } from "../data/recipeDB";
-import RecipeCard from "./recipeCard.jsx";
+import RecipeCard from "./RecipeCard.jsx";
 
 
 export default function RecipeList({ ingredients }) {

@@ -9,15 +9,20 @@ import AuthForm from "./components/authForm.jsx";
 import Dashboard from "./pages/dashboard.jsx";
 import IngredientSelectPage from "./pages/ingredientSelectPage.jsx";
 import RecipesPage from "./pages/recipesPage.jsx";
+import RecipeResultsPage from "./pages/recipeResultsPage.jsx"; 
 import ScannerPage from "./pages/scannerPage.jsx";
 
 export default function App() {
-  const { user, login, logout } = useContext(AuthContext);
+  const { user, setUser, login, logout } = useContext(AuthContext);
   const [loadingSplash, setLoadingSplash] = useState(true);
   const [currentPage, setCurrentPage] = useState("landing");
   const [darkMode, setDarkMode] = useState(false);
-  const [authMode, setAuthMode] = useState("login"); // Changed default to login
+  const [authMode, setAuthMode] = useState("login");
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  
+  // NEW: State to hold recipe results
+  const [recipeResults, setRecipeResults] = useState([]);
+  const [searchedIngredients, setSearchedIngredients] = useState([]);
 
   useEffect(() => {
     setTimeout(() => setLoadingSplash(false), 2000);
@@ -26,7 +31,7 @@ export default function App() {
   if (loadingSplash) return <SplashScreen />;
 
   const handleLogin = (userData) => {
-    login(userData);
+    setUser(userData); 
     setCurrentPage("dashboard");
   };
 
@@ -39,6 +44,13 @@ export default function App() {
     setCurrentPage("landing");
   };
   const handleCancelLogout = () => setShowLogoutModal(false);
+
+  // NEW: Handler for showing recipe results
+  const handleShowResults = (recipes, ingredients) => {
+    setRecipeResults(recipes);
+    setSearchedIngredients(ingredients);
+    setCurrentPage("results");
+  };
 
   return (
     <div className={`${darkMode ? "dark" : ""} bg-[#FAF8F3] dark:bg-gray-900 min-h-screen`}>
@@ -79,11 +91,31 @@ export default function App() {
         </>
       ) : (
         <main>
-          {currentPage === "dashboard" && <Dashboard user={user} onNavigate={setCurrentPage} />}
-          {currentPage === "ingredients" && <IngredientSelectPage onBack={() => setCurrentPage("dashboard")} />}
-          {currentPage === "recipes" && <RecipesPage onBack={() => setCurrentPage("dashboard")} />}
-          {currentPage === "scanner" && <ScannerPage onBack={() => setCurrentPage("dashboard")} />}
-          {currentPage === "landing" && <LandingPage onStart={() => setCurrentPage("dashboard")} />}
+          {currentPage === "dashboard" && (
+            <Dashboard user={user} onNavigate={setCurrentPage} />
+          )}
+          {currentPage === "ingredients" && (
+            <IngredientSelectPage 
+              onBack={() => setCurrentPage("dashboard")}
+              onShowResults={handleShowResults} // NEW
+            />
+          )}
+          {currentPage === "results" && (
+            <RecipeResultsPage 
+              recipes={recipeResults}
+              ingredients={searchedIngredients}
+              onBack={() => setCurrentPage("ingredients")} // NEW
+            />
+          )}
+          {currentPage === "recipes" && (
+            <RecipesPage onBack={() => setCurrentPage("dashboard")} />
+          )}
+          {currentPage === "scanner" && (
+            <ScannerPage onBack={() => setCurrentPage("dashboard")} />
+          )}
+          {currentPage === "landing" && (
+            <LandingPage onStart={() => setCurrentPage("dashboard")} />
+          )}
         </main>
       )}
 
