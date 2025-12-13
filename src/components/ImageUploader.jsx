@@ -16,7 +16,7 @@ export default function ImageUploader({ onUploadSuccess }) {
     formData.append("image", file);
 
     try {
-      const response = await fetch("http://localhost:3000/upload", {
+      const response = await fetch("https://img-detection.onrender.com/upload", {
         method: "POST",
         body: formData,
       });

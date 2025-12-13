@@ -18,7 +18,7 @@ export default function IngredientScanner({ onIngredientsDetected }) {
 
       console.log('Sending image to backend...');
 
-      const response = await fetch('http://localhost:3000/detect-ingredients', {
+      const response = await fetch('https://img-detection.onrender.com/detect-ingredients', {
         method: 'POST',
         body: formData,
         mode: 'cors' // Enable CORS
