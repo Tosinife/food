@@ -1,12 +1,13 @@
+// ========== LandingPage.jsx ==========
 import LandingHero from "../components/landingHero.jsx";
-import FoodGrid from "../components/foodGrid.jsx";
+import {FoodGrid }from "../components/foodGrid.jsx";
 
-export default function LandingPage({ onStart }) {
+export function LandingPage({ onStart }) {
   return (
-    <div className="min-h-screen bg-[#FAF8F3]">
+    <div className="min-h-screen bg-white">
       <LandingHero onStart={onStart} />
 
-      <h2 className="text-2xl font-bold text-[#3A2F2A] px-6 mt-10">
+      <h2 className="text-3xl font-bold text-blue-900 px-6 mt-10">
         Popular Nigerian Dishes
       </h2>
 

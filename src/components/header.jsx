@@ -2,7 +2,7 @@ export default function Header({ user, onLogout, onNavigate, darkMode, setDarkMo
  
 
   return (
-    <header className="bg-orange-600 text-white p-4 flex justify-between items-center shadow-md">
+    <header className="bg-blue-700 text-white p-4 flex justify-between items-center shadow-md">
       <h1 className="text-2xl font-bold cursor-pointer" onClick={() => onNavigate("landing")}>
         FoodMix
       </h1>
@@ -13,7 +13,7 @@ export default function Header({ user, onLogout, onNavigate, darkMode, setDarkMo
             <span className="font-medium">Hi, {user.name}</span>
             <button
               onClick={onLogout}
-              className="bg-white text-orange-600 px-4 py-1 rounded shadow hover:bg-gray-200 transition"
+              className="bg-white text-blue-600 px-4 py-1 rounded shadow hover:bg-gray-200 transition"
             >
               Logout
             </button>
@@ -21,7 +21,7 @@ export default function Header({ user, onLogout, onNavigate, darkMode, setDarkMo
         ) : (
           <button
             onClick={() => onNavigate("login")}
-            className="bg-white text-orange-600 px-4 py-1 rounded shadow hover:bg-gray-200 transition"
+            className="bg-white text-blue-600 px-4 py-1 rounded shadow hover:bg-gray-200 transition"
           >
             Login
           </button>

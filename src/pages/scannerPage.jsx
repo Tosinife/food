@@ -1,62 +1,196 @@
-import { useState } from "react";
-import { ArrowLeft } from "lucide-react";
+// ScannerPage.jsx
+import { useState, useRef, useEffect } from "react";
+import { ArrowLeft, Camera } from "lucide-react";
 import IngredientScanner from "../components/ingredientScanner.jsx";
-import RecipeCard from "../components/recipeCard.jsx";
-import { generateRecipeFromAI } from "../utils/generateRecipe.js";
+import { SuggestedRecipes } from "../data/recipeDB.js";
 
-export default function ScannerPage({ onBack }) {
+export default function ScannerPage({ onBack, onGenerateRecipes }) {
   const [detectedIngredients, setDetectedIngredients] = useState([]);
-  const [suggestedRecipes, setSuggestedRecipes] = useState([]);
   const [loadingRecipes, setLoadingRecipes] = useState(false);
+  const [showCamera, setShowCamera] = useState(false);
 
-  const handleIngredientsDetected = async (ingredients) => {
-    setDetectedIngredients(ingredients);
-    
-    if (ingredients.length === 0) return;
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const streamRef = useRef(null);
+  const scannerRef = useRef(null); // Ref to IngredientScanner
 
-    setLoadingRecipes(true);
-    
-    // Generate recipe from ALL detected ingredients
-    const recipe = await generateRecipeFromAI(ingredients);
-    
-    if (recipe) {
-      setSuggestedRecipes([recipe]);
+  // Open camera safely
+  const openCamera = async () => {
+    stopCamera(); // Stop previous streams
+    setShowCamera(true);
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      streamRef.current = stream;
+
+      if (!videoRef.current) return;
+      videoRef.current.srcObject = stream;
+      await videoRef.current.play();
+    } catch (err) {
+      alert("Camera error or permission denied.");
+      setShowCamera(false);
     }
-    
-    setLoadingRecipes(false);
   };
 
+  // Stop camera
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+  };
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => stopCamera();
+  }, []);
+
+  // Capture image from video and send to IngredientScanner
+  const captureImage = () => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+
+    if (!video || video.videoWidth === 0 || video.videoHeight === 0) {
+      alert("Video not ready yet.");
+      return;
+    }
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        alert("Failed to capture image.");
+        return;
+      }
+
+      const file = new File([blob], "camera.jpg", { type: "image/jpeg" });
+
+      // Use ref to send file to IngredientScanner
+      scannerRef.current?.handleFileChange?.({ target: { files: [file] } });
+
+      stopCamera();
+      setShowCamera(false);
+    }, "image/jpeg", 0.9);
+  };
+
+  const handleIngredientsDetected = (ingredients) => {
+    setDetectedIngredients(ingredients);
+  };
+
+const handleGenerateRecipe = async () => {
+  if (!detectedIngredients.length) return;
+
+  setLoadingRecipes(true);
+
+  try {
+    console.log("Detected ingredients:", detectedIngredients);
+
+    // Find all recipes that match at least one detected ingredient
+    const matchedRecipes = SuggestedRecipes.filter((recipe) => {
+      const allSteps = recipe.steps.join(" ").toLowerCase();
+      return detectedIngredients.some((ing) =>
+        allSteps.includes(ing.toLowerCase())
+      );
+    });
+
+    if (!matchedRecipes.length) {
+      console.log("No recipes found for these ingredients.");
+    } else {
+      console.log("Matched recipes:", matchedRecipes.map(r => r.title));
+    }
+
+    // Pass the full recipe objects instead of just steps
+    onGenerateRecipes(matchedRecipes, detectedIngredients);
+  } catch (err) {
+    console.error(err);
+    alert("Failed to generate recipe.");
+  } finally {
+    setLoadingRecipes(false);
+  }
+};
+
   return (
-    <div className="min-h-screen bg-[#0d0d0d] text-white p-6">
+    <div className="min-h-screen bg-white p-6">
+      {/* Header */}
       <div className="flex items-center gap-4 mb-6">
         <button
           onClick={onBack}
-          className="p-2 bg-[#1a1a1a] rounded-full hover:bg-[#222] transition"
+          className="p-3 bg-blue-50 border-2 border-blue-200 rounded-full hover:bg-blue-100 transition-all shadow-sm"
         >
-          <ArrowLeft className="text-emerald-400" />
+          <ArrowLeft className="text-blue-600 w-5 h-5" />
         </button>
-        <h1 className="text-xl font-semibold">Scan Ingredients</h1>
+        <h1 className="text-2xl font-bold text-blue-900">Scan Ingredients</h1>
       </div>
 
-      <IngredientScanner onIngredientsDetected={handleIngredientsDetected} />
+      {/* Camera Button */}
+      <button
+        onClick={openCamera}
+        className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-xl mb-6 flex justify-center items-center gap-2 font-semibold shadow-lg transition-all transform hover:scale-[1.02]"
+      >
+        <Camera className="w-6 h-6" /> Take Photo
+      </button>
 
-      {loadingRecipes && (
-        <div className="mt-8 text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-400 mx-auto"></div>
-          <p className="mt-4 text-emerald-400">Generating recipe for you...</p>
+      {/* Camera Modal */}
+      {showCamera && (
+        <div className="fixed inset-0 bg-black/90 flex flex-col items-center justify-center z-50">
+          <video
+            ref={videoRef}
+            className="w-full max-w-md rounded-xl shadow-2xl object-cover"
+            autoPlay
+          />
+
+          <button
+            onClick={captureImage}
+            className="mt-6 px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold"
+          >
+            📸 Capture Photo
+          </button>
+
+          <button
+            onClick={() => { stopCamera(); setShowCamera(false); }}
+            className="mt-4 text-white underline hover:text-blue-200 transition-colors"
+          >
+            Cancel
+          </button>
+
+          <canvas ref={canvasRef} style={{ display: "none" }} />
         </div>
       )}
 
-      {suggestedRecipes.length > 0 && !loadingRecipes && (
-        <div className="mt-8">
-          <h2 className="text-2xl font-bold mb-4 text-emerald-400">
-            🍲 Recipe Suggestion:
+      {/* Ingredient Scanner Component */}
+      <IngredientScanner ref={scannerRef} onIngredientsDetected={handleIngredientsDetected} />
+
+      {/* Detected Ingredients */}
+      {detectedIngredients.length > 0 && (
+        <div className="mt-6 bg-blue-50 p-5 rounded-xl border-2 border-blue-300 shadow-lg">
+          <h2 className="text-xl font-bold mb-4 text-blue-900 flex items-center gap-2">
+            ✨ Detected Ingredients
           </h2>
-          <div className="grid grid-cols-1 gap-5">
-            {suggestedRecipes.map((recipe, idx) => (
-              <RecipeCard key={idx} recipe={recipe} />
+          <div className="flex flex-wrap gap-2 mb-4">
+            {detectedIngredients.map((ing, idx) => (
+              <span key={ing + idx} className="bg-white border-2 border-blue-600 text-blue-700 px-4 py-2 rounded-full font-medium shadow-sm">
+                {ing}
+              </span>
             ))}
           </div>
+
+          <button
+            onClick={handleGenerateRecipe}
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-xl font-semibold shadow-lg transition-all transform hover:scale-[1.02]"
+          >
+            🍳 Generate Recipe
+          </button>
+        </div>
+      )}
+
+      {/* Loading State */}
+      {loadingRecipes && (
+        <div className="mt-10 text-center bg-blue-50 rounded-xl p-8 border-2 border-blue-200">
+          <div className="animate-spin h-16 w-16 border-b-4 border-blue-600 rounded-full mx-auto"></div>
+          <p className="mt-4 text-blue-700 font-semibold text-lg">Generating recipe...</p>
         </div>
       )}
     </div>

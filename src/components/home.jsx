@@ -23,7 +23,7 @@ export default function Home() {
     <div className="p-4 max-w-5xl mx-auto">
       {!showScanner && (
         <>
-          <h2 className="text-3xl font-bold text-center mb-6 text-gray-800 dark:text-gray-100">
+          <h2 className="text-3xl font-bold text-center mb-6 text-blue-600 dark:text-gray-100">
             Discover Delicious Recipes!
           </h2>
 
@@ -38,7 +38,7 @@ export default function Home() {
           <div className="text-center">
             <button
               onClick={() => setShowScanner(true)}
-              className="bg-orange-400 text-white px-6 py-3 rounded-lg text-lg hover:bg-orange-500 transition-colors"
+              className="bg-blue-500 text-white px-6 py-3 rounded-lg text-lg hover:bg-blue-600 transition-colors"
             >
               Help me find what I can cook
             </button>

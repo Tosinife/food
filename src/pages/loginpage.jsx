@@ -1,4 +1,4 @@
-import AuthForm from "../components/authForm.jsx";
+import AuthForm from "./components/authForm.jsx";
 
 export default function LoginPage({ onLogin, mode }) {
   return (

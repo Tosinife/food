@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "apis": [
+    {
+      "identifier": "logmeal-api",
+      "source": "@logmeal-api/v2.0#3juug7bmiwibwdl",
+      "integrity": "sha512-WymbJCCoEX7qCFAXpijEy2wRFOzL6ZnEw3uwStBdXcAlqVWDth2C+eG+9pT5thhWE5SMFr127G33+5ehID24NA==",
+      "installerVersion": "6.1.3"
+    }
+  ]
+}

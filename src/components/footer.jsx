@@ -1,7 +1,7 @@
-export default function Footer() {
+export function Footer() {
   return (
-    <footer className="bg-gray-800 text-gray-200 text-center p-4 mt-10">
-      <p>© {new Date().getFullYear()} FoodMix • Built for Hackathon</p>
+    <footer className="bg-blue-600 text-white text-center p-5 mt-10 shadow-lg">
+      <p className="font-medium">© {new Date().getFullYear()} FoodMix • Built for Hackathon 🚀</p>
     </footer>
   );
 }

@@ -1,10 +1,11 @@
-// src/components/AuthForm.jsx
+// ========== AuthForm.jsx ==========
 import { useState, useContext } from "react";
-import BackButton from "../components/backButton.jsx";
 import { AuthContext } from "../context/authContext.jsx";
+import {BackButton} from "./backButton.jsx";
 
-export default function AuthForm({ mode = "signup", onLogin, onBack, onSwitchMode }) {
+export function AuthForm({ mode = "signup", onSuccess, onBack, onSwitchMode }) {
   const { login, register } = useContext(AuthContext);
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -14,99 +15,84 @@ export default function AuthForm({ mode = "signup", onLogin, onBack, onSwitchMod
     e.preventDefault();
     setError("");
 
-    if (mode === "signup" && (!name || !email || !password)) {
-      setError("All fields are required for signup.");
-      return;
-    }
-    if (mode === "login" && (!email || !password)) {
-      setError("Email and password are required for login.");
-      return;
-    }
-
     if (mode === "signup") {
-      register({ name, email, password });
-      onLogin({ name, email });
+      const result = register(name, email, password);
+      if (!result.success) return setError(result.message);
+      onSuccess();
     }
 
     if (mode === "login") {
-      const success = login({ email, password });
-      if (!success) {
-        setError("Incorrect email or password.");
-        return;
-      }
-      const storedUsers = JSON.parse(localStorage.getItem("users")) || [];
-      const user = storedUsers.find(u => u.email === email);
-      onLogin({ name: user.name, email: user.email });
+      const result = login(email, password);
+      if (!result.success) return setError(result.message);
+      onSuccess();
     }
   };
 
   return (
-    <div className="bg-white dark:bg-gray-800 p-8 rounded shadow-md w-96 mx-auto mt-10">
+    <div className="bg-white p-8 rounded-xl shadow-2xl border-2 border-blue-200 w-96 mx-auto mt-10">
       <div className="mb-4">
         <BackButton onBack={onBack} />
       </div>
 
-      <h2 className="text-2xl font-bold mb-4 text-center text-gray-900 dark:text-white">
+      <h2 className="text-3xl font-bold mb-6 text-center text-blue-900">
         {mode === "signup" ? "Create Account" : "Sign In"}
       </h2>
 
-      {error && <p className="text-red-500 mb-4 text-center">{error}</p>}
+      {error && (
+        <div className="bg-red-50 border-2 border-red-300 rounded-lg p-3 mb-4">
+          <p className="text-red-700 text-sm text-center font-medium">{error}</p>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit}>
         {mode === "signup" && (
           <>
-            <label className="block text-gray-700 dark:text-gray-300 mb-2">Name</label>
+            <label className="block mb-2 text-blue-900 font-semibold">Name</label>
             <input
               type="text"
-              placeholder="Enter your name"
-              className="w-full p-2 border rounded bg-gray-100 dark:bg-gray-700 dark:text-white mb-2"
               value={name}
+              placeholder="Enter your name"
+              className="w-full p-3 border-2 border-blue-200 rounded-lg mb-4 bg-white 
+                         focus:border-blue-600 outline-none transition-all"
               onChange={(e) => setName(e.target.value)}
             />
           </>
         )}
 
-        <label className="block text-gray-700 dark:text-gray-300 mb-2">Email</label>
+        <label className="block mb-2 text-blue-900 font-semibold">Email</label>
         <input
           type="email"
-          placeholder="Enter your email"
-          className="w-full p-2 border rounded bg-gray-100 dark:bg-gray-700 dark:text-white mb-2"
           value={email}
+          placeholder="Enter your email"
+          className="w-full p-3 border-2 border-blue-200 rounded-lg mb-4 bg-white 
+                     focus:border-blue-600 outline-none transition-all"
           onChange={(e) => setEmail(e.target.value)}
         />
 
-        <label className="block text-gray-700 dark:text-gray-300 mb-2">Password</label>
+        <label className="block mb-2 text-blue-900 font-semibold">Password</label>
         <input
           type="password"
-          placeholder="Enter your password"
-          className="w-full p-2 border rounded bg-gray-100 dark:bg-gray-700 dark:text-white"
           value={password}
+          placeholder="Enter your password"
+          className="w-full p-3 border-2 border-blue-200 rounded-lg mb-4 bg-white 
+                     focus:border-blue-600 outline-none transition-all"
           onChange={(e) => setPassword(e.target.value)}
         />
 
         <button
           type="submit"
-          className="mt-4 w-full bg-orange-600 text-white p-2 rounded hover:bg-orange-700 transition"
+          className="mt-4 w-full bg-blue-600 text-white p-3 rounded-xl 
+                     hover:bg-blue-700 transition-all font-bold shadow-lg"
         >
           {mode === "signup" ? "Sign Up" : "Sign In"}
         </button>
       </form>
 
-      <p className="mt-4 text-center text-gray-700 dark:text-gray-300">
+      <p className="mt-6 text-center text-gray-700">
         {mode === "signup" ? (
-          <>
-            Already have an account?{" "}
-            <span className="text-orange-600 cursor-pointer" onClick={() => onSwitchMode("login")}>
-              Login
-            </span>
-          </>
+          <>Already have an account? <span className="text-blue-600 cursor-pointer hover:underline font-semibold" onClick={() => onSwitchMode("login")}>Login</span></>
         ) : (
-          <>
-            Don't have an account?{" "}
-            <span className="text-orange-600 cursor-pointer" onClick={() => onSwitchMode("signup")}>
-              Sign Up
-            </span>
-          </>
+          <>Don't have an account? <span className="text-blue-600 cursor-pointer hover:underline font-semibold" onClick={() => onSwitchMode("signup")}>Sign Up</span></>
         )}
       </p>
     </div>
